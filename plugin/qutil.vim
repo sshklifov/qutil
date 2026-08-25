@@ -20,6 +20,7 @@ function! qutil#CreateCommandQuickfix(lines, name, cmd)
   setlocal cursorline
   exe "nnoremap <silent> <buffer> <CR> :" .. a:cmd .. '<CR>'
   let b:custom_quickfix = 1
+  let b:custom_quickfix_cmd = a:cmd
   return nr
 endfunction
 
@@ -47,6 +48,58 @@ endfunction
 
 function! qutil#GetLineData()
   return getbufvar(bufnr(), 'qutil_line_data', [])[line('.') - 1]
+endfunction
+
+" Walking a custom list is free; activating what it lands on is not, so only
+" that half waits for permission. Pass a command to activate with something
+" cheaper than <CR> does.
+function! qutil#AllowStep(nr, ...)
+  call setbufvar(a:nr, 'custom_quickfix_step',
+        \ get(a:000, 0, getbufvar(a:nr, 'custom_quickfix_cmd', '')))
+endfunction
+
+" The custom half of [c/]c. There is no native idx to advance, so land in the
+" list and move the cursor, which is this kind of list's idea of an idx. Lists
+" that asked for it also get their <CR> pressed on the way past. Returns whether
+" the custom list took the motion, which a visible one always does: the native
+" list underneath is not what they are looking at.
+function! qutil#NextItem(dir)
+  let winids = qutil#GetQuickfixWins()
+  if empty(winids)
+    return v:false
+  endif
+  let winid = winids[0]
+  let bufnr = winbufnr(winid)
+  if !getbufvar(bufnr, 'custom_quickfix', v:false)
+    return v:false
+  endif
+
+  let last = line('$', winid)
+  let lnum = line('.', winid)
+  if a:dir == "next"
+    let lnum += 1
+  elseif a:dir == "prev"
+    let lnum -= 1
+  elseif a:dir == "first"
+    let lnum = 1
+  elseif a:dir == "last"
+    let lnum = last
+  endif
+  " Like :cnext at the end of the list: stop, do not wrap.
+  if lnum < 1 || lnum > last
+    return v:true
+  endif
+
+  " Landing in the window makes the step below the exact <CR> they would have
+  " pressed, so one doing 'wincmd p' returns them where they came from. Without
+  " a step it leaves them in the list, with <CR> theirs to press.
+  call win_gotoid(winid)
+  exe lnum
+  let step = getbufvar(bufnr, 'custom_quickfix_step', '')
+  if !empty(step)
+    exe step
+  endif
+  return v:true
 endfunction
 
 function! qutil#CreateOneShotQuickfix(lines, name, cb, ...)

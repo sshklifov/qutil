@@ -596,10 +596,14 @@ function! qutil#Make(command, ...)
     return init#Warn("Empty command supplied")
   endif
 
+  " Relative paths in the output are resolved against this, so it has to be the tree the
+  " command actually builds, not whichever one is being edited.
+  const cwd = get(opts, "cwd", FugitiveWorkTree())
+
   const preview = get(opts, "preview", v:false)
   if !preview
     let g:make_error_list = []
-    let job_callbacks = #{cwd: FugitiveWorkTree(),
+    let job_callbacks = #{cwd: cwd,
           \ on_stdout: function("s:OnMakeStdout"),
           \ on_stderr: function("s:OnMakeStderr"),
           \ on_exit: function("s:OnMakeExit", [opts])
@@ -607,7 +611,7 @@ function! qutil#Make(command, ...)
     return init#Jobstart(command, job_callbacks)
   else
     bot new
-    let id = init#Termopen(command, #{cwd: FugitiveWorkTree(), on_exit: function("s:OnMakeExit", [opts])})
+    let id = init#Termopen(command, #{cwd: cwd, on_exit: function("s:OnMakeExit", [opts])})
     call cursor("$", 1)
     return id
   endif

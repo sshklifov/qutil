@@ -16,7 +16,6 @@ function! qutil#CreateCommandQuickfix(lines, name, cmd)
   " the buffer, which frees the name for the next list built under it.
   let nr = init#CustomBottomBuffer(a:name, a:lines)
   call setbufvar(nr, '&modifiable', v:true)
-  resize 10
   setlocal cursorline
   exe "nnoremap <silent> <buffer> <CR> :" .. a:cmd .. '<CR>'
   let b:custom_quickfix = 1
@@ -415,7 +414,8 @@ function! s:OpenJumpList()
 endfunction
 
 function! s:Jump(scope)
-  if qutil#IsQuickfix()
+  " Custom lists have no older/newer: their <C-o>/<C-i> walk the jumplist.
+  if &buftype ==# 'quickfix'
     if a:scope == "i"
       try
         silent cnew
@@ -610,7 +610,7 @@ function! qutil#Make(command, ...)
           \ }
     return init#Jobstart(command, job_callbacks)
   else
-    bot new
+    call init#SmartSplit('bot')
     let id = init#Termopen(command, #{cwd: cwd, on_exit: function("s:OnMakeExit", [opts])})
     call cursor("$", 1)
     return id

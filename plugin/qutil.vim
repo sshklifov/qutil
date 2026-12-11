@@ -15,6 +15,8 @@ function! qutil#CreateCommandQuickfix(lines, name, cmd)
   " Keeps init#CustomBottomBuffer's bufhidden=wipe: closing the window wipes
   " the buffer, which frees the name for the next list built under it.
   let nr = init#CustomBottomBuffer(a:name, a:lines)
+  " As tall as the native list copen makes
+  resize 10
   call setbufvar(nr, '&modifiable', v:true)
   setlocal cursorline
   exe "nnoremap <silent> <buffer> <CR> :" .. a:cmd .. '<CR>'

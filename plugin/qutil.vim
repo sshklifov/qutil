@@ -623,7 +623,7 @@ function! s:OnMakeStdout(_0, data, _1)
     if len(text) > 0
       let m = matchlist(text, '\[ *\([0-9]\+%\)\]')
       if len(m) > 1 && !empty(m[1])
-        let g:statusline_dict['make'] = m[1]
+        let g:statusline_dict['make'] = 'Building ' .. m[1]
       endif
     endif
   endfor
